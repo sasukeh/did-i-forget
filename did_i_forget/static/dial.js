@@ -48,6 +48,12 @@ const Dial = (() => {
         g.beginPath(); g.arc(0, 0, r, a, a + TAU / BINS * .78); g.stroke();
       }
     }
+    g.globalAlpha = 1;
+  }
+
+  // Drawn after the bloom, so that two arcs side by side stay two.
+  function arcs(g, now, v, dark) {
+    const { pitch } = geo, a1 = angle(now);
     for (const { s, r } of rings) {
       if (!YOURS.includes(s.state)) continue;
       const a0 = a1 - Math.min(TAU, Math.max(.035, (now - s.since) / HALF * TAU)), k = g.getTransform().a;
@@ -67,6 +73,7 @@ const Dial = (() => {
         const glow = make(cv.width / 6, cv.height / 6), b = glow.getContext("2d"); b.filter = "blur(2.6px) saturate(1.3)"; b.drawImage(back, 0, 0, glow.width, glow.height);
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "lighter"; g.imageSmoothingQuality = "high"; for (const k of [1, .5]) { g.globalAlpha = k; g.drawImage(glow, 0, 0, cv.width, cv.height); } g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
       }
+      g.setTransform(dpr, 0, 0, dpr, geo.cx * dpr, geo.cy * dpr); arcs(g, now, v, dark);
     }
     const { R, inner, pitch, cx, cy } = geo, g = cv.getContext("2d"), a1 = angle(now), hold = v("--hold"), add = dark ? "lighter" : "source-over"; g.lineCap = "butt";
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
