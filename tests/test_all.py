@@ -69,7 +69,8 @@ class Collect(Home):
         q = collect.question_in
         self.assertEqual(q("Done.\n\nShall I merge v1.2 now?"), "Shall I merge v1.2 now?")
         self.assertEqual(q("済んだ。#72 を閉じてええか？\n\nよろしく。"), "#72 を閉じてええか？")
-        for no in ("All good.", "```\nx ? y : z\n```", "See https://a.b/c?d=1", "[map](https://a.b/?q=1) is up.", "> really?\n\nFixed."):
+        self.assertEqual(q("まだ作られていません。\n\n下書きを私が作りましょうか。作るだけで、送るのは私ではありません。"), "下書きを私が作りましょうか")
+        for no in ("間に合うかを調べました。", "速いか遅いかは、まだ分かりません。", "All good.", "```\nx ? y : z\n```", "See https://a.b/c?d=1", "[map](https://a.b/?q=1) is up.", "> really?\n\nFixed."):
             self.assertEqual(q(no), "", no)
         self.assertEqual(q("Why?\n" + "\n".join(f"line {i}." for i in range(8))), "")
 

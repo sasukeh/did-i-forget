@@ -64,6 +64,10 @@ def blocks(o):
     return [b for b in c if isinstance(b, dict)] if isinstance(c, list) else []
 
 
+# Japanese often asks without a question mark: 「作りましょうか。」
+ASKS_JA = re.compile(r"(?:[^。．.!！]|\.(?=\S))*(?:です|ます|ません|でしょう|ましょう|よろしい|よい|いい|ええ)か(?=。|$)")
+
+
 def question_in(text):
     """The last question near the end of a reply, or "". Code, quotes and tables do not count."""
     text = re.sub(r"(?s)```.*?(```|$)", "", text)
@@ -71,7 +75,7 @@ def question_in(text):
     text = re.sub(r"https?://\S+", "", text)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith((">", "|"))]
     for ln in reversed(lines[-5:]):
-        found = re.findall(r"(?:[^。．.!！?？]|\.(?=\S))*[?？]", ln)
+        found = re.findall(r"(?:[^。．.!！?？]|\.(?=\S))*[?？]", ln) or ASKS_JA.findall(ln)
         if found:
             q = re.sub(r"[*_`]|^\s*(#+|-|\d+[.)])\s+", "", found[-1]).strip()
             if len(q) > 2:

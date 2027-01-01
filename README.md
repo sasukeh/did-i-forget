@@ -50,7 +50,7 @@ A mark disappears as soon as the session says something new.
 | Working | It is writing or using a tool |
 | In the background | It has replied, but a command it started is still going |
 
-The question is found by looking for a question mark near the end of the last reply. It will miss some and it will sometimes show one that did not need an answer.
+The question is found by looking for a question mark, or a Japanese question ending such as ましょうか, near the end of the last reply. It will miss some and it will sometimes show one that did not need an answer.
 
 ## Settings
 
