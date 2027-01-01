@@ -109,7 +109,7 @@ const Dial = (() => {
     sparks = sparks.filter((p) => (p.life -= p.d) > 0);
     for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vx *= .985; p.vy *= .985; g.globalAlpha = p.life ** 1.5; g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.z * (.5 + p.life * .6), 0, TAU); g.fill(); }
     waves = waves.filter((w) => ms - w.at < 2600);      // a session has just handed the ball to you
-    for (const w of waves) { const ring = rings.find((x) => x.s.key === w.key), t = (ms - w.at) / 2600; if (!ring) continue; g.globalAlpha = (1 - t) ** 2; g.strokeStyle = hold; g.lineWidth = 2 + 10 * (1 - t); g.beginPath(); g.arc(0, 0, ring.r + (R * 1.1 - ring.r) * t, 0, TAU); g.stroke(); }
+    for (const w of waves) { const ring = rings.find((x) => x.s.key === w.key), t = Math.max(0, (ms - w.at) / 2600); if (!ring) continue; g.globalAlpha = (1 - t) ** 2; g.strokeStyle = hold; g.lineWidth = 2 + 10 * (1 - t); g.beginPath(); g.arc(0, 0, ring.r + (R * 1.1 - ring.r) * t, 0, TAU); g.stroke(); }
     if (!calm) { const q = (now % 60) / 60 * TAU - Math.PI / 2; g.globalAlpha = .9; g.fillStyle = v("--ink"); g.beginPath(); g.arc(Math.cos(q) * (R + 5), Math.sin(q) * (R + 5), 2.4, 0, TAU); g.fill(); }
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
   }
