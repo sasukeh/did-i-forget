@@ -14,6 +14,10 @@
   <div id="side"><time id="clock"></time><p id="count"></p></div>
 </header>
 <main>
+  <section id="dial">
+    <div id="face"><canvas id="clockback" aria-hidden="true"></canvas><canvas id="clockface" aria-hidden="true"></canvas><div id="hub" aria-hidden="true"><b id="h-n"></b><span id="h-t"></span><time id="h-c"></time></div></div>
+    <ol id="calls"></ol>
+  </section>
   <div id="tape"><canvas id="wave" aria-hidden="true"></canvas><ol id="tracks"></ol></div>
   <p id="problem" role="alert" hidden></p>
   <canvas id="sea" aria-hidden="true"></canvas>
@@ -21,6 +25,7 @@
 <footer>
   <ul id="accounts"></ul>
   <ul id="items"></ul>
+  <div id="view" role="group"></div>
   <div id="span" role="group"></div>
   <button id="stay" type="button"></button>
 </footer>
@@ -28,6 +33,7 @@
   <h2 id="c-title"></h2><p id="c-meta"></p><div id="c-tail"></div>
   <p id="c-acts"></p>
 </form></dialog>
+<script src="dial.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

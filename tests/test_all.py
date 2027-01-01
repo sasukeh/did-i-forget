@@ -158,7 +158,7 @@ class Web(unittest.TestCase):
                 return e.code, e.read()
 
     def test_serves_only_its_own_page_to_its_own_page(self):
-        for p in ("/", "/app.js", "/style.css", "/api/state"):
+        for p in ("/", "/app.js", "/dial.js", "/style.css", "/api/state"):
             self.assertEqual(self.ask(p)[0], 200, p)
         for p in ("/../core.py", "/server.py", "/static/app.js", "/%2e%2e/core.py"):
             self.assertEqual(self.ask(p)[0], 404, p)

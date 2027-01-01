@@ -5,7 +5,7 @@ import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-TYPES = {"index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css"}
+TYPES = {"index.html": "text/html", "app.js": "text/javascript", "dial.js": "text/javascript", "style.css": "text/css"}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 

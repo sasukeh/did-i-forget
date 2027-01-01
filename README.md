@@ -4,17 +4,22 @@
 
 [日本語](README.ja.md)
 
-![The board: eight sessions as tracks, three of them with yellow bars showing how long they have waited](docs/board.png)
+![The dial: a clock face made of eight sessions, three of them with amber arcs](docs/board.png)
 
 Run a few Claude Code sessions at once and one of them will ask you something while you are looking at another.
 Leave this page on a spare screen and you can see it from across the room.
 
-- **Each session is a track.** The wave is how much it wrote, minute by minute. It moves while the session works.
-- **When it is your turn, the wave stops and a yellow bar grows.** Its length is how long you have left it. The question is written next to it.
-- **The river at the bottom** is every session added together.
+- **It is a real clock, and your sessions are its face.** Each session is a ring. The last twelve hours go once round, so the hand is always now.
+- **The light is what each session wrote,** minute by minute. When one finishes writing something, sparks fly off the hand, more for more.
+- **When it is your turn, an amber arc grows** from the moment it stopped. Leave it for twelve hours and the ring closes.
+- **The number in the middle** is how many are waiting for you.
 - **Several logins side by side.** Each `CLAUDE_CONFIG_DIR` gets its own colour.
 - **Several machines.** Others are read over ssh. Nothing is installed on them.
 - **Sessions without a terminal count too**, such as the ones you start from your phone with Remote Control.
+
+There is a second view for reading rather than looking, with the same sessions as tracks and the time each has waited as a bar:
+
+![The tracks view](docs/tracks.png)
 
 It only reads the files Claude Code already writes. It does not add hooks, start sessions, or send anything anywhere.
 
@@ -31,7 +36,7 @@ python3 -m did_i_forget status          # print once; exits 1 if something is wa
 python3 -m did_i_forget --demo --open   # invented sessions, to look around
 ```
 
-Click a track to read the last message, open the session, copy the command that resumes it, mark it as dealt with, or be reminded later.
+Click a ring or a name to read the last message, open the session, copy the command that resumes it, mark it as dealt with, or be reminded later.
 A mark disappears as soon as the session says something new.
 
 ## Whose turn is it?

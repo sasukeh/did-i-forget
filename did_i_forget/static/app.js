@@ -7,16 +7,16 @@ const ja = (new URLSearchParams(location.search).get("lang") || navigator.langua
 const L = ja ? {
   none: "忘れてる事は、ない", wait: (n) => `${n}つ、返事を待ってる`, count: (r, b) => `${r} 本が作業中` + (b ? `、裏で ${b} 本` : ""),
   blocked: "許可を待ってる", error: "エラーで止まった", question: "", stopped: "途中で止まった", lost: "サーバーにつながらない。表示は古いまま。",
-  cant: (k) => `${k} が読めない`, run: (n) => `作業中 ${n}`, turn: (n) => `待ち ${n}`, h: (n) => `${n}時間`, now: "今", open: "開く", copy: "再開のコマンドをコピー", copied: "コピーした",
+  cant: (k) => `${k} が読めない`, run: (n) => `作業中 ${n}`, turn: (n) => `待ち ${n}`, h: (n) => `${n}時間`, now: "今", dial: "時計", tracks: "一覧", wait0: "忘れてる事は\nない", wait1: "返事を待ってる", others: (b, d) => [b && `裏で動いてる ${b} 本`, d && `終わった ${d} 本`].filter(Boolean).join("、"), open: "開く", copy: "再開のコマンドをコピー", copied: "コピーした",
   tmux: "tmux の場所", clear: "片付いた", hour: "1 時間後に出す", tomorrow: "明日の朝に出す", back: "一覧に戻す", close: "閉じる", writing: "書いてる", stay: "全画面で出しっぱなし", today: (n) => `今日 ${n} トークン書いた`, more: (n) => `ほかに、もっと前に終わった会話が ${n} 本`, less: "前に終わった会話をしまう", d: "日", hr: "時間", m: "分",
 } : {
   none: "Nothing forgotten", wait: (n) => n === 1 ? "1 is waiting for you" : `${n} are waiting for you`, count: (r, b) => `${r} working` + (b ? `, ${b} in the background` : ""),
   blocked: "Needs your permission", error: "Stopped on an error", question: "", stopped: "Stopped midway", lost: "Lost the server. What you see is old.",
-  cant: (k) => `Cannot read ${k}`, run: (n) => `${n} working`, turn: (n) => `${n} waiting`, h: (n) => `${n}h`, now: "now", open: "Open", copy: "Copy resume command", copied: "Copied",
+  cant: (k) => `Cannot read ${k}`, run: (n) => `${n} working`, turn: (n) => `${n} waiting`, h: (n) => `${n}h`, now: "now", dial: "Dial", tracks: "Tracks", wait0: "nothing forgotten", wait1: "waiting for you", others: (b, d) => [b && `${b} in the background`, d && `${d} finished`].filter(Boolean).join(", "), open: "Open", copy: "Copy resume command", copied: "Copied",
   tmux: "tmux", clear: "Dealt with", hour: "Remind me in 1 hour", tomorrow: "Remind me tomorrow", back: "Put it back", close: "Close", writing: "writing", stay: "Full screen, stay awake", today: (n) => `${n} tokens written today`, more: (n) => `${n} more finished earlier`, less: "Hide the ones that finished earlier", d: "d", hr: "h", m: "m",
 };
 document.documentElement.lang = ja ? "ja" : "en";
-let S = null, skew = 0, unfolded = false, hours = Number(localStorage.getItem("hours")) || 6, drawn = "", shown = null;
+let view = new URLSearchParams(location.search).get("view") || localStorage.getItem("view") || "dial", S = null, skew = 0, unfolded = false, called = "", hours = Number(localStorage.getItem("hours")) || 6, drawn = "", shown = null;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ago = (s) => { const m = Math.max(0, Math.floor(s / 60)); return m < 60 ? `${m}${L.m}` : m < 1440 ? `${Math.floor(m / 60)}${L.hr}${String(m % 60).padStart(2, "0")}` : `${Math.floor(m / 1440)}${L.d}`; };
@@ -24,6 +24,7 @@ const clock = () => Date.now() / 1000 + skew;
 const hue = (name) => { const i = S.accounts.findIndex((a) => a.name === name), c = S.accounts[i]; return c && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : `var(--a${Math.max(0, i) % 4})`; };
 
 function render() {
+  Dial.news(S.sessions);
   const mine = S.sessions.filter((s) => YOURS.includes(s.state)), n = (st) => S.sessions.filter((s) => s.state === st).length;
   $("answer").textContent = mine.length ? L.wait(mine.length) : L.none;
   document.title = mine.length ? `(${mine.length}) ${L.wait(mine.length)}` : L.none;
@@ -54,6 +55,18 @@ function render() {
       const li = el("li"), b = el("button", "fold", unfolded ? L.less : L.more(folded.length)); b.type = "button"; b.dataset.key = "fold"; b.onclick = () => { unfolded = !unfolded; render(); }; li.append(b); list.append(li);
       if (focus === "fold") b.focus();
     }
+  }
+  $("h-n").textContent = mine.length; $("h-t").textContent = mine.length ? L.wait1 : L.wait0; $("hub").dataset.any = mine.length ? "1" : "0";
+  const cs = JSON.stringify(S.sessions.map((s) => [s.key, s.state, s.title, s.question, s.tool, Math.floor((S.now - s.since) / 60)]));
+  if (cs !== called) {
+    called = cs; const focus = document.activeElement?.closest("#calls") && document.activeElement.dataset.key, ol = $("calls"); ol.replaceChildren();
+    for (const s of S.sessions.filter((s) => YOURS.includes(s.state) || s.state === "running")) {
+      const li = el("li"), yours = YOURS.includes(s.state), b = el("button", yours ? "yours" : ""), h = el("b"), sm = el("small"), where = [s.account, s.host && "@" + s.host].filter(Boolean).join(" ");
+      b.type = "button"; b.dataset.key = s.key; b.style.setProperty("--acc", hue(s.account)); h.append(el("span", "", s.title), el("em", "", yours ? ago(S.now - s.since) : s.tool || L.writing));
+      sm.append(yours ? el("i", "", where + "  ") : where, yours ? s.question || L[s.state] : ""); b.append(h, sm); b.onclick = () => openCard(s.key);
+      b.onmouseenter = b.onfocus = () => Dial.heat(s.key); b.onmouseleave = b.onblur = () => Dial.heat(null); li.append(b); ol.append(li); if (focus === s.key) b.focus();
+    }
+    const rest = L.others(n("background"), n("done")); if (rest) ol.append(el("li", "rest", rest));
   }
   const box = $("accounts"); box.replaceChildren();
   for (const a of S.accounts) {
@@ -116,8 +129,9 @@ function sea(x0, x1, now, v, ms) {
 
 function paint(ms) {
   requestAnimationFrame(paint);
-  if (!S || document.hidden || (still.matches && ms - (paint.at || -1e9) < 1000) || ms - (paint.at || 0) < 33) return;
+  if (!S || document.hidden || (still.matches && ms - (paint.at || -1e9) < 1000) || ms - (paint.at || 0) < (view === "dial" ? 15 : 33)) return;
   paint.at = ms;
+  if (view === "dial") { const c0 = getComputedStyle(document.documentElement); return Dial.frame($("clockface"), $("clockback"), clock(), ms, (k) => c0.getPropertyValue(k).trim(), still.matches); }
   const cv = $("wave"), box = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), css = getComputedStyle(document.documentElement), v = (k) => css.getPropertyValue(k).trim();
   if (cv.width !== Math.round(box.width * dpr) || cv.height !== Math.round(box.height * dpr)) { cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr); }
   const g = cv.getContext("2d"), now = clock(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.width, box.height);
@@ -185,9 +199,14 @@ for (const h of [3, 6, 12, 24]) {
   b.onclick = () => { hours = h; localStorage.setItem("hours", h); for (const x of $("span").children) x.setAttribute("aria-pressed", x === b); if (S) render(); };
   $("span").append(b);
 }
+function show(v) { view = v === "tracks" ? "tracks" : "dial"; document.documentElement.dataset.view = view; localStorage.setItem("view", view); for (const b of $("view").children) b.setAttribute("aria-pressed", b.dataset.v === view); drawn = ""; if (S) render(); }
+for (const v of ["dial", "tracks"]) { const b = el("button", "", L[v]); b.type = "button"; b.dataset.v = v; b.onclick = () => show(v); $("view").append(b); }
+show(view);
+$("clockface").onclick = (e) => { const s = Dial.at($("clockface"), e); if (s) openCard(s.key); };
+$("clockface").onmousemove = (e) => { const s = Dial.at($("clockface"), e); Dial.heat(s && s.key); $("clockface").title = s ? s.title : ""; }; $("clockface").onmouseleave = () => Dial.heat(null);
 let lock = null;
 const awake = async () => { try { if (document.fullscreenElement && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!document.fullscreenElement) lock?.release(); } catch { /* not supported: the page still works */ } };
 $("stay").textContent = L.stay; $("stay").onclick = () => document.documentElement.requestFullscreen?.(); $("stay").hidden = !document.fullscreenEnabled;
 document.addEventListener("fullscreenchange", () => { $("stay").hidden = !!document.fullscreenElement; awake(); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
-const tick = () => { $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); };
+const tick = () => { $("clock").textContent = $("h-c").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); };
 tick(); setInterval(tick, 5000); load(); setInterval(load, 3000); requestAnimationFrame(paint);

@@ -45,6 +45,29 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .fold { color: var(--faint); font-size: 13px; padding: 8px 0 2px; } .fold:hover { color: var(--ink); }
 .t:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
+/* two views: the dial to look at, the tracks to read */
+#dial { display: none; flex: 1; min-height: 0; }
+[data-view=dial] #dial { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 27vw); gap: clamp(16px, 3vw, 56px); align-items: center; }
+[data-view=dial] header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-view=dial] :is(#tape, #sea, #span) { display: none; }
+[data-view=dial] body { height: 100dvh; }
+#face { position: relative; height: 100%; min-height: 300px; }
+#face canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #clockface { cursor: pointer; }
+#hub { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+#hub b { font: 700 min(17vh, 13vw)/.86 "DIN Alternate", "Bahnschrift", "Avenir Next", sans-serif; letter-spacing: -.03em; }
+#hub[data-any="1"] b { color: var(--ask); }
+#hub span { font-size: min(2.5vh, 2vw); font-weight: 600; margin-top: .5em; max-width: 9.5em; line-height: 1.25; }
+#hub time { font: 500 min(2.6vh, 2vw)/1 "DIN Alternate", "Bahnschrift", "Avenir Next", sans-serif; color: var(--soft); margin-top: .6em; font-variant-numeric: tabular-nums; }
+#calls { align-self: center; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 4px; scrollbar-width: none; }
+#calls button { display: block; width: 100%; text-align: left; padding: 7px 10px 7px 14px; border-left: 4px solid var(--acc); }
+#calls button:hover, #calls button:focus-visible { background: var(--lane); }
+#calls b { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; } #calls b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#calls em { font: 700 17px/1.4 "DIN Alternate", "Bahnschrift", sans-serif; flex: none; color: var(--soft); }
+#calls small { color: var(--soft); font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#calls .yours { border-color: var(--hold); } #calls .yours em { color: var(--ask); font-size: 24px; line-height: 1; } #calls .yours b { font-size: 17px; } #calls .yours small { color: var(--ink); font-size: 15px; } #calls .yours i { font-style: normal; color: var(--acc); }
+#calls .rest { border: 0; color: var(--faint); font-size: 13px; padding-left: 18px; }
+@media (max-width: 860px) { [data-view=dial] #dial { display: flex; flex-direction: column; align-items: stretch; } [data-view=dial] body { height: auto; } #face { height: min(100vw, 66dvh); } #calls { overflow: visible; align-self: stretch; } #hub b { font-size: 20vw; } #hub span { font-size: 3.6vw; } #hub time { font-size: 3.6vw; } }
+
 #problem { color: var(--bad); padding-top: 12px; white-space: pre-line; }
 footer { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-end; color: var(--soft); font-size: 13px; }
 #accounts { display: flex; flex-wrap: wrap; gap: 8px 26px; }
@@ -55,7 +78,7 @@ footer { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-end; 
 #items a { color: inherit; }
 #items .late { color: var(--hold); }
 #stay { color: var(--soft); padding: 6px 9px; }
-#span button { padding: 6px 9px; color: var(--faint); } #span button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+#span button, #view button { padding: 6px 9px; color: var(--faint); } :is(#span, #view) button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
 
 dialog { margin: auto; width: min(680px, calc(100vw - 28px)); max-height: 84dvh; border: 0; border-radius: 6px; padding: 24px; background: var(--ink); color: var(--ground); }
 dialog::backdrop { background: color-mix(in srgb, var(--ground) 72%, transparent); }
