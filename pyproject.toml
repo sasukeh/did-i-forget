@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "did-i-forget"
+description = "A live wall for your Claude Code sessions: what is running, and what is waiting for you."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dynamic = ["version"]
+classifiers = ["Environment :: Console", "Environment :: Web Environment", "Operating System :: MacOS", "Operating System :: POSIX :: Linux"]
+
+[project.scripts]
+did-i-forget = "did_i_forget.cli:main"
+
+[tool.setuptools]
+packages = ["did_i_forget"]
+package-data = { did_i_forget = ["static/*"] }
+
+[tool.setuptools.dynamic]
+version = { attr = "did_i_forget.__version__" }
