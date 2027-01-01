@@ -191,7 +191,7 @@ def demo_parts(now):
     rng, minute = random.Random(7), int(now // 60)
     rows = [  # account, title, project, status, minutes since the last word, question, how busy, host
         ("work", "Move billing to the new queue", "billing", "idle", 96, "Can I drop the old table once the backfill is done?", .8, ""),
-        ("home", "Plan the Kyoto trip", "notes", "idle", 31, "Two nights in Kyoto and one in Nara, or all three in Kyoto?", .35, ""),
+        ("home", "Weekly meal plan", "kitchen", "idle", 31, "Soup or curry on Thursday?", .35, ""),
         ("work", "Flaky login test", "webapp", "waiting", 4, "", .7, ""),
         ("work", "Rewrite the importer", "importer", "busy", 0, "", 1, ""),
         ("home", "Photo library clean-up", "photos", "busy", 0, "", .6, "attic-server"),
