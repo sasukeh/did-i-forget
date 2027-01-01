@@ -79,6 +79,16 @@ def question_in(text):
     return ""
 
 
+def tail_of(text, limit=1600):
+    """The end of a reply, starting at the beginning of a line, without the Markdown marks."""
+    text = text.strip()
+    if len(text) > limit:
+        cut = text.find("\n", len(text) - limit)
+        text = "…\n" + text[cut + 1 if cut >= 0 else -limit:].lstrip()
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    return clean(re.sub(r"(?m)^#+ |`", "", text))
+
+
 class Transcript:
     """Follows one .jsonl file. Each update() reads only what was appended."""
 
@@ -206,7 +216,7 @@ class Collector:
             "title": clean(str(named or t.title or t.first or d.get("name") or d["sessionId"][:8]), 80),
             "cwd": clean(cwd), "project": clean(os.path.basename(cwd.rstrip("/")) or cwd),
             "status": str(d.get("status") or ""), "who": t.who, "at": t.at, "question": q,
-            "tail": clean(t.text.strip()[-1200:]) if t.who == "claude" else "",
+            "tail": tail_of(t.text) if t.who == "claude" else "",
             "error": t.error, "interrupted": t.interrupted, "tool": t.tool, "model": t.model,
             "tmux": clean(str(d.get("tmux") or "")), "headless": str(d.get("entrypoint") or "").startswith("sdk"),
             "remote": "https://claude.ai/code/" + bridge if re.match(r"^session_[A-Za-z0-9]+$", bridge) else "",

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -55,10 +56,16 @@ def make_server(board, port, bind="127.0.0.1", hosts=()):
                 n = int(self.headers.get("Content-Length") or 0)
                 d = json.loads(self.rfile.read(n)) if 0 < n < 10_000 else None
                 key, at, until = str(d["key"]), d.get("at"), d.get("until")
-                if self.path != "/api/mark" or not all(v is None or isinstance(v, (int, float)) for v in (at, until)):
+                if self.path not in ("/api/mark", "/api/jump") or not all(v is None or isinstance(v, (int, float)) for v in (at, until)):
                     raise ValueError
             except (ValueError, KeyError, TypeError):
                 return self.send(400, '{"error":"bad request"}')
+            if self.path == "/api/jump":
+                try:
+                    why = board.jump(key)
+                except (OSError, ValueError, subprocess.SubprocessError) as e:
+                    why = type(e).__name__
+                return self.send(200 if not why else 409, json.dumps({"ok": not why, "why": why}))
             board.marks.put(key[:300], at, until)
             self.send(200, '{"ok":true}')
 

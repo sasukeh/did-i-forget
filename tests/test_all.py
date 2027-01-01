@@ -128,11 +128,26 @@ class Judge(unittest.TestCase):
         self.assertEqual(self.j({"at": 1000, "until": 1050}, question="ok?"), "question")
         self.assertEqual(self.j({"at": 900, "until": None}, question="ok?"), "question")
 
-    def test_resume_never_sets_the_default_directory(self):
-        s = {"cwd": "/a b", "sid": A, "config_dir": ""}
-        self.assertEqual(core.resume_command(s), f"cd '/a b' && claude --resume {A}")
-        self.assertIn("CLAUDE_CONFIG_DIR=/x/.claude-work claude", core.resume_command(dict(s, config_dir="/x/.claude-work")))
-        self.assertTrue(core.resume_command(s, "me@box").startswith("ssh -t me@box "))
+    def test_attach_goes_to_the_pane_and_quotes_names(self):
+        import shlex
+        s = {"tmux": "my work; rm -rf x:@12.%34"}
+        want = ["tmux", "select-window", "-t", "@12", ";", "select-pane", "-t", "%34", ";", "attach", "-t", "=my work; rm -rf x"]
+        self.assertEqual(shlex.split(core.attach_command(s)), want)
+        far = shlex.split(core.attach_command(s, "me@box"))
+        self.assertEqual((far[:3], shlex.split(far[3])), (["ssh", "-t", "me@box"], want))
+        self.assertIn("attach -t '=plain'", core.attach_command({"tmux": "plain:@1.%2"}))
+        for bad in ("", "x", "x:@1", "x:@1.%2;ls", "a\nb:@1.%2"):
+            self.assertEqual(core.attach_command({"tmux": bad}), "", bad)
+
+    def test_jump_says_why_it_cannot(self):
+        b = core.Board(marks=core.Marks(tempfile.mkdtemp()))
+        b.parts[""] = {"sessions": [{"host": "", "account": "a", "sid": A, "tmux": ""}]}
+        self.assertEqual(b.jump("|a|" + A), "not in tmux")
+        self.assertEqual(b.jump("nope"), "not in tmux")
+
+    def test_tail_starts_at_a_line_and_has_no_marks(self):
+        t = collect.tail_of("x" * 50 + "\n" + "**Bold** and `code`\n" * 100)
+        self.assertTrue(t.startswith("…\nBold and code"), t[:40])
 
     def test_a_broken_host_is_shown_not_hidden(self):
         b = core.Board({"meters": []}, marks=core.Marks(tempfile.mkdtemp()))

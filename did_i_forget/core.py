@@ -2,6 +2,7 @@
 import json
 import os
 import random
+import re
 import shlex
 import subprocess
 import threading
@@ -99,11 +100,20 @@ def key_of(s):
     return "|".join((s.get("host") or "", s["account"], s["sid"]))
 
 
-def resume_command(s, ssh=None):
-    """Only the non-default login gets CLAUDE_CONFIG_DIR: setting it to ~/.claude would ask you to log in again."""
-    env = "CLAUDE_CONFIG_DIR=" + shlex.quote(s["config_dir"]) + " " if s.get("config_dir") else ""
-    cmd = f"cd {shlex.quote(s['cwd'])} && {env}claude --resume {s['sid']}"
-    return f"ssh -t {shlex.quote(ssh)} {shlex.quote(cmd)}" if ssh else cmd
+def place(s):
+    """(tmux session, window id, pane id) of a session that runs in tmux, or None."""
+    m = re.match(r"^([^\x00-\x1f]{1,120}):(@\d+)\.(%\d+)$", s.get("tmux") or "")
+    return m.groups() if m else None
+
+
+def attach_command(s, reach=None):
+    """Go to the terminal the session is already in. Never `claude --resume`: that would start a second copy of it."""
+    at = place(s)
+    if not at:
+        return ""
+    name = "'=" + at[0].replace("'", "'\"'\"'") + "'"      # always quoted: zsh reads a bare =word as a command
+    cmd = f"tmux select-window -t {at[1]} \\; select-pane -t {at[2]} \\; attach -t {name}"
+    return f"ssh -t {shlex.quote(reach)} {shlex.quote(cmd)}" if reach else cmd
 
 
 class Board:
@@ -162,20 +172,43 @@ class Board:
             fn()
             self.stop.wait(every)
 
+    def jump(self, key):
+        """Show a session in the tmux client you used last. Returns "" or why it could not."""
+        s = next((x for p in self.parts.values() for x in p["sessions"] if key_of(x) == key), None)
+        at = place(s) if s else None
+        if not at:
+            return "not in tmux"
+        host = next((h for h in self.config.get("hosts") or [] if h["name"] == s["host"]), None)
+        if s["host"] and not host:
+            return "unknown host"
+
+        def tmux(*a):
+            cmd = ["tmux", *a]
+            if host:
+                cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "--", host["ssh"], shlex.join(cmd)]
+            return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+        seen = [ln.split(" ", 1) for ln in tmux("list-clients", "-F", "#{client_activity} #{client_tty}").stdout.splitlines()]
+        seen = [(int(t), tty) for t, tty in seen if t.isdigit() and tty.startswith("/dev/")]
+        if not seen:
+            return "no terminal is attached to tmux"
+        r = tmux("switch-client", "-c", max(seen)[1], "-t", at[2])
+        return r.stderr.strip()[:200] if r.returncode else ""
+
     # ---- the picture
 
     def state(self):
         now = time.time()
         parts = demo_parts(now) if self.demo else dict(self.parts)
         names = {a["name"]: a for a in self.accounts or []}
-        ssh = {h["name"]: h["ssh"] for h in self.config.get("hosts") or []}
+        reach = {h["name"]: h.get("reach") or h["ssh"] for h in self.config.get("hosts") or []}
+        reach[""] = self.config.get("reach")      # how other machines reach this one, for pages opened elsewhere
         out, accounts, spare = [], [], 0
         for part in parts.values():
             accounts += [a for a in part["accounts"] if a not in accounts]
             spare += sum(part["spare"].values())
             for s in part["sessions"]:
                 state, since = judge(s, self.marks.get(key_of(s)), now)
-                out.append(dict(s, key=key_of(s), state=state, since=since, resume=resume_command(s, ssh.get(s["host"]))))
+                out.append(dict(s, key=key_of(s), state=state, since=since, attach=attach_command(s, reach.get(s["host"])), attach_here="" if s["host"] else attach_command(s)))
         out.sort(key=lambda s: (ORDER.index(s["state"]), s["since"] if s["state"] in YOURS else -s["since"]))
         return {
             "now": now, "sessions": out, "spare": spare, "errors": dict(self.errors),
@@ -216,5 +249,5 @@ def demo_parts(now):
             "status": status, "who": "claude", "at": now - ago * 60, "question": q,
             "tail": q or ("May I run the migration against the test database?" if status == "waiting" else "Finished. All tests pass."), "error": False, "interrupted": False, "model": "claude",
             "tool": ["Bash", "Edit", "Read", "Grep"][int(now / 7 + i) % 4] if status == "busy" else "",
-            "tmux": "main:@%d.%%%d" % (i, i), "headless": False, "remote": "", "minutes": m})
+            "tmux": "main:@%d.%%%d" % (i, i), "config_dir": "", "headless": False, "remote": "", "minutes": m})
     return {"": {"host": "", "at": now, "accounts": ["work", "home"], "sessions": sessions, "spare": {"work": 3}}}

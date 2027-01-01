@@ -7,12 +7,12 @@ const ja = (new URLSearchParams(location.search).get("lang") || navigator.langua
 const L = ja ? {
   none: "忘れてる事は、ない", wait: (n) => `${n}つ、返事を待ってる`, count: (r, b) => `${r} 本が作業中` + (b ? `、裏で ${b} 本` : ""),
   blocked: "許可を待ってる", error: "エラーで止まった", question: "", stopped: "途中で止まった", lost: "サーバーにつながらない。表示は古いまま。",
-  cant: (k) => `${k} が読めない`, run: (n) => `作業中 ${n}`, turn: (n) => `待ち ${n}`, h: (n) => `${n}時間`, now: "今", dial: "時計", tracks: "一覧", wait0: "忘れてる事は\nない", wait1: "返事を待ってる", others: (b, d) => [b && `裏で動いてる ${b} 本`, d && `終わった ${d} 本`].filter(Boolean).join("、"), open: "開く", copy: "再開のコマンドをコピー", copied: "コピーした",
+  cant: (k) => `${k} が読めない`, run: (n) => `作業中 ${n}`, turn: (n) => `待ち ${n}`, h: (n) => `${n}時間`, now: "今", dial: "時計", tracks: "一覧", wait0: "忘れてる事は\nない", wait1: "返事を待ってる", others: (b, d) => [b && `裏で動いてる ${b} 本`, d && `終わった ${d} 本`].filter(Boolean).join("、"), open: "Claude アプリで開く", term: "ターミナルで開く", jump: "いまの端末に出す", jumped: "出した。端末を見て", nojump: "出せなかった: ", copy: "入るコマンドをコピー", copied: "コピーした",
   tmux: "tmux の場所", clear: "片付いた", hour: "1 時間後に出す", tomorrow: "明日の朝に出す", back: "一覧に戻す", close: "閉じる", writing: "書いてる", stay: "全画面で出しっぱなし", today: (n) => `今日 ${n} トークン書いた`, more: (n) => `ほかに、もっと前に終わった会話が ${n} 本`, less: "前に終わった会話をしまう", d: "日", hr: "時間", m: "分",
 } : {
   none: "Nothing forgotten", wait: (n) => n === 1 ? "1 is waiting for you" : `${n} are waiting for you`, count: (r, b) => `${r} working` + (b ? `, ${b} in the background` : ""),
   blocked: "Needs your permission", error: "Stopped on an error", question: "", stopped: "Stopped midway", lost: "Lost the server. What you see is old.",
-  cant: (k) => `Cannot read ${k}`, run: (n) => `${n} working`, turn: (n) => `${n} waiting`, h: (n) => `${n}h`, now: "now", dial: "Dial", tracks: "Tracks", wait0: "nothing forgotten", wait1: "waiting for you", others: (b, d) => [b && `${b} in the background`, d && `${d} finished`].filter(Boolean).join(", "), open: "Open", copy: "Copy resume command", copied: "Copied",
+  cant: (k) => `Cannot read ${k}`, run: (n) => `${n} working`, turn: (n) => `${n} waiting`, h: (n) => `${n}h`, now: "now", dial: "Dial", tracks: "Tracks", wait0: "nothing forgotten", wait1: "waiting for you", others: (b, d) => [b && `${b} in the background`, d && `${d} finished`].filter(Boolean).join(", "), open: "Open in the Claude app", term: "Open in iTerm2", jump: "Show in my terminal", jumped: "Done. Look at your terminal", nojump: "Could not: ", copy: "Copy the command", copied: "Copied",
   tmux: "tmux", clear: "Dealt with", hour: "Remind me in 1 hour", tomorrow: "Remind me tomorrow", back: "Put it back", close: "Close", writing: "writing", stay: "Full screen, stay awake", today: (n) => `${n} tokens written today`, more: (n) => `${n} more finished earlier`, less: "Hide the ones that finished earlier", d: "d", hr: "h", m: "m",
 };
 document.documentElement.lang = ja ? "ja" : "en";
@@ -178,16 +178,21 @@ function paint(ms) {
 
 function openCard(key) {
   const s = S.sessions.find((x) => x.key === key); if (!s) return; shown = key;
-  $("c-title").textContent = s.title; $("c-tail").textContent = s.tail || "";
+  $("c-title").textContent = s.title; $("c-ask").textContent = s.question || ""; $("c-ask").hidden = !s.question; $("c-tail").textContent = s.tail || "";
   $("c-meta").textContent = [s.account, s.host, s.cwd, s.tmux && `${L.tmux} ${s.tmux}`].filter(Boolean).join("  ");
   const acts = $("c-acts"); acts.replaceChildren(); const add = (t, fn, cls) => { const b = el("button", cls, t); b.type = "button"; b.onclick = fn; acts.append(b); return b; };
-  if (/^https:\/\/claude\.ai\/code\/session_/.test(s.remote)) { const a = el("a", "go", L.open); a.href = s.remote; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-  if (s.resume) { const b = add(L.copy, async () => { await navigator.clipboard.writeText(s.resume); b.textContent = L.copied; }); }
-  const mark = async (at, until) => { await fetch("/api/mark", { method: "POST", headers: { "Content-Type": "application/json", "X-Did-I-Forget": "1" }, body: JSON.stringify({ key, at, until }) }); $("card").close(); load(); };
+  const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Did-I-Forget": "1" }, body: JSON.stringify(body) });
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname), cmd = (here && s.attach_here) || s.attach, mac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
+  const link = (t, href, cls) => { const a = el("a", cls, t); a.href = href; if (href.startsWith("https:")) { a.target = "_blank"; a.rel = "noopener"; } acts.append(a); };
+  if (cmd && mac) link(L.term, "iterm2:/command?c=" + encodeURIComponent(cmd), "go");
+  if (cmd) { const b = add(L.jump, async () => { b.disabled = true; const r = await post("/api/jump", { key }).then((x) => x.json()).catch(() => ({ why: "?" })); b.disabled = false; b.textContent = r.ok ? L.jumped : L.nojump + r.why; }, mac ? "" : "go"); }
+  if (/^https:\/\/claude\.ai\/code\/session_/.test(s.remote)) link(L.open, s.remote, cmd ? "" : "go");
+  if (cmd) { const b = add(L.copy, async () => { await navigator.clipboard.writeText(cmd); b.textContent = L.copied; }); }
+  const mark = async (at, until) => { await post("/api/mark", { key, at, until }); $("card").close(); load(); };
   const dawn = new Date(); dawn.setDate(dawn.getDate() + 1); dawn.setHours(8, 0, 0, 0);
   if (s.state === "quiet") add(L.back, () => mark(null, null));
   else if (s.state !== "running") { add(L.clear, () => mark(s.at, null)); add(L.hour, () => mark(s.at, clock() + 3600)); add(L.tomorrow, () => mark(s.at, dawn / 1000)); }
-  add(L.close, () => $("card").close()); $("card").showModal();
+  add(L.close, () => $("card").close()); $("card").showModal(); $("c-tail").scrollTop = 1e6;
 }
 
 async function load() {

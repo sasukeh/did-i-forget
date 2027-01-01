@@ -36,7 +36,7 @@ python3 -m did_i_forget status          # print once; exits 1 if something is wa
 python3 -m did_i_forget --demo --open   # invented sessions, to look around
 ```
 
-Click a ring or a name to read the last message, open the session, copy the command that resumes it, mark it as dealt with, or be reminded later.
+Click a ring or a name to read the last message, go to the terminal it is in, open it in the Claude app, mark it as dealt with, or be reminded later.
 A mark disappears as soon as the session says something new.
 
 ## Whose turn is it?
@@ -78,6 +78,7 @@ Optional. `~/.config/did-i-forget/config.json`:
 - `hosts` need key-based ssh and Python 3.9 on the other side.
 - `meters` prints `[{"account": "work", "label": "week", "percent": 42}]`.
 - `sources` prints other things you might forget: `[{"title": "Call the bank", "due": "2027-01-15", "url": "https://…"}]`.
+- **Going to the terminal** works for sessions in tmux. "Open in iTerm2" opens a new window there (iTerm2 asks first). "Show in my terminal" switches the tmux client you used last. If you open the page from another computer, set `"reach": "me@this-machine"` so the link knows how to ssh back. A host can have its own `reach`.
 - `port` changes the port. `allowed_hosts` lists extra host names if you put the page behind your own proxy.
 
 ## Privacy
